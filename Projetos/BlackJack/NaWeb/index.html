@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Blackjack</title>
+    <style>
+        body { font-family: Arial; text-align: center; background-color: #93fa8d; color: rgb(255, 255, 255); padding: 50px; }
+        .mesa { background: hsla(0, 0%, 0%, 0.5); padding: 20px; border-radius: 10px; display: inline-block; }
+        button { padding: 10px 25px; font-size: 16px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <h1>BlackJack</h1>
+    
+    <div class="mesa">
+        <h2>Dinheiro: <span id="dinheiro">1000</span>$</h2>
+        
+        <input type="number" id="aposta" value="50" min="0" style="padding: 10px; width: 80px;">
+        <button onclick="iniciarJogo()">Apostar e Iniciar</button>
+        <br><br>
+        
+        <div id="area-jogo" style="display: none;">
+            <h3>Casa: <span id="cartas-casa"></span> (Pontos: <span id="pontos-casa"></span>)</h3>
+            <h3>Tu: <span id="cartas-jogador"></span> (Pontos: <span id="pontos-jogador"></span>)</h3>
+            
+            <h2 id="estado-jogo" style="color: yellow;">A jogar...</h2>
+            
+            <button onclick="Hit()">Hit (Pedir Carta)</button>
+            <button onclick="Hold()">Hold (Parar)</button>
+        </div>
+    </div>
+
+    <script>
+        // Esta função liga-se à Rota '/iniciar' do teu Python
+        async function iniciarJogo() {
+            let valorAposta = Number(document.getElementById('aposta').value);
+            let dinheiroAtual = Number(document.getElementById('dinheiro').innerText);
+
+            // 1ª Defesa: Bloqueia apostas de 0 ou negativas caso o jogador escreva à mão
+            if (valorAposta < 0) {
+                alert("A aposta tem de ser pelo menos 0$!");
+                return; // O 'return' para a função aqui, não enviando nada para o servidor
+            }
+
+            // 2ª Defesa: Pop-up se a aposta for maior que o dinheiro
+            if (valorAposta > dinheiroAtual) {
+                alert("Não tens dinheiro suficiente para essa aposta!");
+                return; 
+            }
+
+            let resposta = await fetch('http://127.0.0.1:5000/iniciar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ aposta: valorAposta })
+            });
+            
+            let dados = await resposta.json();
+            
+            // Atualiza o texto no HTML com os dados que o Python enviou
+            document.getElementById('area-jogo').style.display = 'block';
+            document.getElementById('cartas-jogador').innerText = dados.cartas_jogador;
+            document.getElementById('pontos-jogador').innerText = dados.pontuacao_jogador;
+            document.getElementById('cartas-casa').innerText = dados.cartas_casa;
+            document.getElementById('pontos-casa').innerText = dados.pontuacao_casa;
+            document.getElementById('estado-jogo').innerText = dados.estado;
+            document.getElementById('dinheiro').innerText = dados.dinheiro;
+            document.getElementById('turno-casa').innerText = dados.turno_casa;
+            document.getElementById('turno-jogador').innerText = dados.turno_jogador;
+        }
+
+        // Esta função liga-se à Rota '/hit' do teu Python
+        async function Hit() {
+            let resposta = await fetch('http://127.0.0.1:5000/hit');
+            let dados = await resposta.json();
+            
+            document.getElementById('cartas-jogador').innerText = dados.cartas_jogador;
+            document.getElementById('pontos-jogador').innerText = dados.pontuacao_jogador;
+            document.getElementById('estado-jogo').innerText = dados.estado;
+            document.getElementById('dinheiro').innerText = dados.dinheiro;
+            document.getElementById('turno-jogador').innerText = dados.turno_jogador;
+        }
+
+        async function Hold() {
+            let resposta = await fetch('http://127.0.0.1:5000/hold');
+            let dados = await resposta.json();
+            
+            document.getElementById('cartas-casa').innerText = dados.cartas_casa;
+            document.getElementById('pontos-casa').innerText = dados.pontuacao_casa;
+            document.getElementById('estado-jogo').innerText = dados.estado;
+            document.getElementById('dinheiro').innerText = dados.dinheiro;
+            document.getElementById('turno-jogador').innerText = dados.turno_jogador;
+            document.getElementById('turno-casa').innerText = dados.turno_casa;
+        }
+
+
+    </script>
+</body>
+</html>
